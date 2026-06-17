@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adobe Sign — Autorizando</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:system-ui,sans-serif;background:#f4f5f7;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    .card{background:#fff;border-radius:10px;padding:40px 36px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.12);max-width:380px;width:90%}
+    .icon{font-size:52px;line-height:1;margin-bottom:16px}
+    h2{font-size:18px;font-weight:600;color:#111;margin-bottom:8px}
+    p{font-size:14px;color:#666;line-height:1.5}
+    .ok .icon::before{content:"✓";display:block;width:64px;height:64px;border-radius:50%;background:#d1fae5;color:#059669;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
+    .err .icon::before{content:"✕";display:block;width:64px;height:64px;border-radius:50%;background:#fee2e2;color:#dc2626;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
+    .wait .icon::before{content:"…";display:block;width:64px;height:64px;border-radius:50%;background:#e0e7ff;color:#4f46e5;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
+  </style>
+</head>
+<body>
+<div class="card wait" id="card">
+  <div class="icon"></div>
+  <h2 id="title">Processando...</h2>
+  <p id="msg">Aguarde enquanto a autorização é concluída.</p>
+</div>
+<script>
+  const params  = new URLSearchParams(location.search);
+  const code    = params.get('code');
+  const error   = params.get('error');
+  const apiPt   = params.get('api_access_point') || '';
+  const webPt   = params.get('web_access_point') || '';
+
+  const card  = document.getElementById('card');
+  const title = document.getElementById('title');
+  const msg   = document.getElementById('msg');
+
+  function setOk(t, m)  { card.className = 'card ok';   title.textContent = t; msg.textContent = m; }
+  function setErr(t, m) { card.className = 'card err';  title.textContent = t; msg.textContent = m; }
+
+  if (error) {
+    setErr('Autorização negada', 'O acesso ao Adobe Sign foi negado ou cancelado. Feche esta aba e tente novamente.');
+    if (window.opener) {
+      try { window.opener.postMessage({ type: 'adobe_oauth_error', error }, '*'); } catch (e) {}
+    }
+  } else if (code) {
+    setOk('Autorizado!', 'Pode fechar esta aba. O sistema está sendo conectado.');
+    if (window.opener) {
+      try {
+        window.opener.postMessage({ type: 'adobe_oauth_code', code, apiAccessPoint: apiPt, webAccessPoint: webPt }, '*');
+      } catch (e) {
+        setErr('Erro de comunicação', 'Não foi possível comunicar com o app. Recarregue a página principal e tente novamente.');
+      }
+      setTimeout(function () { try { window.close(); } catch (e) {} }, 2500);
+    } else {
+      msg.textContent = 'Janela principal não encontrada. Copie este código manualmente: ' + code;
+    }
+  } else {
+    setErr('Parâmetros inválidos', 'Nenhum código de autorização foi recebido nesta URL.');
+  }
+</script>
+</body>
+</html>
