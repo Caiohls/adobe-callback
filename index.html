@@ -3,58 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Adobe Sign — Autorizando</title>
+  <title>Adobe Sign — Autorização</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:system-ui,sans-serif;background:#f4f5f7;display:flex;align-items:center;justify-content:center;min-height:100vh}
-    .card{background:#fff;border-radius:10px;padding:40px 36px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.12);max-width:380px;width:90%}
-    .icon{font-size:52px;line-height:1;margin-bottom:16px}
+    .card{background:#fff;border-radius:10px;padding:40px 36px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.12);max-width:420px;width:90%}
+    .icon-circle{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px}
+    .ok  .icon-circle{background:#d1fae5;color:#059669}
+    .err .icon-circle{background:#fee2e2;color:#dc2626}
     h2{font-size:18px;font-weight:600;color:#111;margin-bottom:8px}
-    p{font-size:14px;color:#666;line-height:1.5}
-    .ok .icon::before{content:"✓";display:block;width:64px;height:64px;border-radius:50%;background:#d1fae5;color:#059669;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
-    .err .icon::before{content:"✕";display:block;width:64px;height:64px;border-radius:50%;background:#fee2e2;color:#dc2626;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
-    .wait .icon::before{content:"…";display:block;width:64px;height:64px;border-radius:50%;background:#e0e7ff;color:#4f46e5;font-size:28px;line-height:64px;text-align:center;margin:0 auto 12px}
+    p{font-size:14px;color:#666;line-height:1.5;margin-bottom:16px}
+    .code-box{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:12px 14px;font-family:monospace;font-size:13px;word-break:break-all;text-align:left;margin-bottom:12px;color:#1e293b}
+    .btn{display:inline-block;padding:10px 20px;border-radius:6px;border:none;cursor:pointer;font-size:14px;font-weight:500}
+    .btn-copy{background:#2563eb;color:#fff}
+    .btn-copy:hover{background:#1d4ed8}
+    .copied{background:#059669!important}
+    .step{font-size:13px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 14px;text-align:left;line-height:1.6}
+    .step b{color:#111}
   </style>
 </head>
 <body>
-<div class="card wait" id="card">
-  <div class="icon"></div>
+<div class="card" id="card">
+  <div class="icon-circle" id="icon">⏳</div>
   <h2 id="title">Processando...</h2>
-  <p id="msg">Aguarde enquanto a autorização é concluída.</p>
+  <p id="msg">Aguarde.</p>
 </div>
 <script>
-  const params  = new URLSearchParams(location.search);
-  const code    = params.get('code');
-  const error   = params.get('error');
-  const apiPt   = params.get('api_access_point') || '';
-  const webPt   = params.get('web_access_point') || '';
+  const params = new URLSearchParams(location.search);
+  const code   = params.get('code');
+  const error  = params.get('error');
 
   const card  = document.getElementById('card');
+  const icon  = document.getElementById('icon');
   const title = document.getElementById('title');
   const msg   = document.getElementById('msg');
 
-  function setOk(t, m)  { card.className = 'card ok';   title.textContent = t; msg.textContent = m; }
-  function setErr(t, m) { card.className = 'card err';  title.textContent = t; msg.textContent = m; }
-
   if (error) {
-    setErr('Autorização negada', 'O acesso ao Adobe Sign foi negado ou cancelado. Feche esta aba e tente novamente.');
-    if (window.opener) {
-      try { window.opener.postMessage({ type: 'adobe_oauth_error', error }, '*'); } catch (e) {}
-    }
+    card.className = 'card err';
+    icon.textContent = '✕';
+    title.textContent = 'Autorização negada';
+    msg.textContent = 'O acesso foi negado ou cancelado. Feche esta aba e tente novamente.';
+
   } else if (code) {
-    setOk('Autorizado!', 'Pode fechar esta aba. O sistema está sendo conectado.');
-    if (window.opener) {
-      try {
-        window.opener.postMessage({ type: 'adobe_oauth_code', code, apiAccessPoint: apiPt, webAccessPoint: webPt }, '*');
-      } catch (e) {
-        setErr('Erro de comunicação', 'Não foi possível comunicar com o app. Recarregue a página principal e tente novamente.');
-      }
-      setTimeout(function () { try { window.close(); } catch (e) {} }, 2500);
-    } else {
-      msg.textContent = 'Janela principal não encontrada. Copie este código manualmente: ' + code;
-    }
+    card.className = 'card ok';
+    icon.textContent = '✓';
+    title.textContent = 'Autorizado!';
+    msg.textContent = 'Copie o código abaixo e cole no sistema de inventário.';
+
+    const box = document.createElement('div');
+    box.className = 'code-box';
+    box.id = 'code-val';
+    box.textContent = code;
+    card.appendChild(box);
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-copy';
+    btn.textContent = 'Copiar código';
+    btn.onclick = function () {
+      navigator.clipboard.writeText(code).then(function () {
+        btn.textContent = 'Copiado!';
+        btn.className = 'btn copied';
+        setTimeout(function () {
+          btn.textContent = 'Copiar código';
+          btn.className = 'btn btn-copy';
+        }, 2500);
+      });
+    };
+    card.appendChild(btn);
+
+    const steps = document.createElement('div');
+    steps.className = 'step';
+    steps.style.marginTop = '16px';
+    steps.innerHTML = '<b>Próximos passos:</b><br>1. Copie o código acima<br>2. Volte ao sistema de inventário<br>3. Cole no campo "Código de autorização" e clique <b>Autorizar</b>';
+    card.appendChild(steps);
+
   } else {
-    setErr('Parâmetros inválidos', 'Nenhum código de autorização foi recebido nesta URL.');
+    card.className = 'card err';
+    icon.textContent = '⚠';
+    title.textContent = 'Sem código';
+    msg.textContent = 'Nenhum código de autorização foi recebido nesta URL.';
   }
 </script>
 </body>
